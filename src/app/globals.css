@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Schematics Board design tokens.
+ * A slate technical palette with a cyan signal accent, tuned for long
+ * reading sessions on dense reference material.
+ */
+@layer base {
+  :root {
+    --sb-canvas: #f6f8fb;
+    --sb-surface: #ffffff;
+    --sb-surface-raised: #fbfcfe;
+    --sb-ink: #0d1524;
+    --sb-muted: #55637a;
+    --sb-line: #dfe5ee;
+
+    --sb-brand: #0f7f9c;
+    --sb-brand-strong: #0a6079;
+    --sb-brand-soft: #d9eef5;
+    --sb-accent: #19b4c9;
+
+    --sb-deep: #0b1220;
+    --sb-deep-soft: #121c2e;
+    --sb-deep-line: #223047;
+    --sb-deep-muted: #93a3ba;
+
+    --sb-success: #15803d;
+    --sb-warning: #b45309;
+
+    --sb-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+      Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --sb-font-mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo,
+      Consolas, monospace;
+  }
+
+  * {
+    border-color: var(--sb-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--sb-canvas);
+    color: var(--sb-ink);
+    font-family: var(--sb-font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible, consistent focus treatment for keyboard users only. */
+  :focus-visible {
+    outline: 2px solid var(--sb-brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background-color: var(--sb-brand-soft);
+    color: var(--sb-brand-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Reusable technical grid texture for hero and CTA backgrounds. */
+  .sb-grid-texture {
+    background-image:
+      linear-gradient(to right, rgba(34, 48, 71, 0.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(34, 48, 71, 0.55) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .sb-fade-bottom {
+    mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+  }
+
+  /* Long-form legal typography without a prose plugin dependency. */
+  .sb-legal h2 {
+    @apply mt-12 mb-3 text-xl font-semibold text-ink sm:text-2xl;
+  }
+
+  .sb-legal p {
+    @apply mb-4 leading-7 text-muted;
+  }
+
+  .sb-legal ul,
+  .sb-legal ol {
+    @apply mb-5 space-y-2 pl-5 text-muted;
+  }
+
+  .sb-legal ul {
+    @apply list-disc;
+  }
+
+  .sb-legal ol {
+    @apply list-decimal;
+  }
+
+  .sb-legal li {
+    @apply leading-7;
+  }
+
+  .sb-legal strong {
+    @apply font-semibold text-ink;
+  }
+}
+
+@layer utilities {
+  .sb-balance {
+    text-wrap: balance;
+  }
+
+  .sb-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

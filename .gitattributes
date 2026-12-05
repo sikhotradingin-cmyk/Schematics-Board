@@ -1,0 +1,21 @@
+# Normalise line endings so the repository is consistent across platforms.
+* text=auto eol=lf
+
+# Windows scripts should keep CRLF so they run in cmd.exe and PowerShell.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets are never altered.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+
+# Lockfiles are generated; do not attempt text diffs in review.
+package-lock.json -diff linguist-generated

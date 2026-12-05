@@ -1,0 +1,166 @@
+// Prisma schema for Schematics Board.
+// Domain modules live in `src/models/` (typed schemas + repositories); this
+// file is the single DDL source of truth required by Prisma.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlanCode {
+  SIX_MONTH
+  LIFETIME
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum LicenseStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  EXPIRED
+}
+
+enum ActivationStatus {
+  ACTIVE
+  RELEASED
+  BLOCKED
+}
+
+/// Customer record. Created on first purchase; email is the natural key.
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  fullName  String?
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders            Order[]
+  licenseKeys       LicenseKey[]
+  deviceActivations DeviceActivation[]
+
+  @@index([createdAt])
+}
+
+/// A purchase attempt. Created PENDING before redirecting to the gateway and
+/// promoted to PAID only after a verified webhook.
+model Order {
+  id                String      @id @default(cuid())
+  /// Human-readable reference shown to the customer, e.g. SB-2026-000123.
+  reference         String      @unique
+  planCode          PlanCode
+  status            OrderStatus @default(PENDING)
+  amountCents       Int
+  currency          String      @default("USD")
+  customerEmail     String
+  customerName      String?
+  provider          String
+  providerSessionId String?     @unique
+  providerTxnId     String?     @unique
+  paidAt            DateTime?
+  /// Opaque token used by the success page to fetch the one-time key.
+  deliveryTokenHash String?     @unique
+  metadata          Json?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  license   LicenseKey?
+
+  @@index([status])
+  @@index([customerEmail])
+  @@index([createdAt])
+}
+
+/// Issued licence. The raw key is never stored in plaintext:
+///   - keyHash       : SHA-256 pepper hash, unique, used for lookup
+///   - keyCiphertext : AES-256-GCM payload, decrypted once for delivery
+///   - keyPrefix/last4 : support-safe fragments
+model LicenseKey {
+  id            String        @id @default(cuid())
+  keyHash       String        @unique
+  keyCiphertext String
+  keyPrefix     String
+  keyLast4      String        @db.VarChar(4)
+  planCode      PlanCode
+  status        LicenseStatus @default(ACTIVE)
+  maxActivations Int
+  issuedAt      DateTime      @default(now())
+  /// Null for LIFETIME plans.
+  expiresAt     DateTime?
+  lastVerifiedAt DateTime?
+  revokedAt     DateTime?
+  revokeReason  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  orderId String   @unique
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId  String?
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  activations DeviceActivation[]
+
+  @@index([status])
+  @@index([planCode])
+  @@index([expiresAt])
+}
+
+/// A machine bound to a licence. `deviceId` is a stable fingerprint supplied
+/// by the desktop application.
+model DeviceActivation {
+  id            String           @id @default(cuid())
+  deviceId      String
+  deviceLabel   String?
+  platform      String?
+  status        ActivationStatus @default(ACTIVE)
+  activatedAt   DateTime         @default(now())
+  lastSeenAt    DateTime         @default(now())
+  releasedAt    DateTime?
+  ipHash        String?
+
+  licenseId String
+  license   LicenseKey @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([licenseId, deviceId])
+  @@index([status])
+  @@index([lastSeenAt])
+}
+
+/// Public catalogue of supported model/diagram families. Content only — this
+/// table never holds vendor-restricted material, only descriptive metadata.
+model HardwareModel {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  brand        String
+  category     String
+  /// Short public description of the reference coverage available.
+  summary      String
+  /// Number of documented board layouts in the reference library.
+  layoutCount  Int      @default(0)
+  /// Comma-separated tag list for filtering in the catalogue.
+  tags         String   @default("")
+  published    Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([category])
+  @@index([brand])
+  @@index([published, sortOrder])
+}

@@ -1,0 +1,24 @@
+# Local PostgreSQL for Schematics Board development.
+# Start with:  docker compose up -d
+# The credentials match DATABASE_URL in .env.example.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: schematics-board-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: schematics
+      POSTGRES_PASSWORD: schematics
+      POSTGRES_DB: schematics_board
+    ports:
+      - '5432:5432'
+    volumes:
+      - schematics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U schematics -d schematics_board']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  schematics-db-data:
